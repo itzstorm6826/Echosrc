@@ -8,6 +8,7 @@ import dev.dov.hack.echo.client.modules.internals.ClickGui;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import net.minecraft.client.font.TextRenderer;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -47,6 +48,12 @@ public final class MobileDashboardScreen extends Screen {
     private boolean dragging;
     private double dragLastY;
 
+    /**
+     * Resolved every frame: this screen is built before the client has a font,
+     * so the final {@code textRenderer} field it inherits is null on Android.
+     */
+    private TextRenderer font;
+
     private int tabsPerRow;
     private int listTop;
     private int listBottom;
@@ -65,9 +72,10 @@ public final class MobileDashboardScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float tickDelta) {
-        if (textRenderer == null || client == null) {
+        if (client == null || client.textRenderer == null) {
             return;
         }
+        font = client.textRenderer;
         try {
             renderMenu(context, mouseX, mouseY);
         } catch (Throwable brokenFrame) {
@@ -79,13 +87,13 @@ public final class MobileDashboardScreen extends Screen {
     private void renderMenu(DrawContext context, int mouseX, int mouseY) {
         layout();
         context.fill(0, 0, width, height, COLOR_DIM);
-        context.drawCenteredTextWithShadow(textRenderer, Text.literal("Echo"), width / 2, 6, COLOR_TEXT);
+        context.drawCenteredTextWithShadow(font, Text.literal("Echo"), width / 2, 6, COLOR_TEXT);
 
         renderTabs(context, mouseX, mouseY);
         renderRows(context, mouseX, mouseY);
 
         Text hint = Text.literal("Tap a module to toggle  ·  drag or scroll to browse  ·  ESC to close");
-        context.drawCenteredTextWithShadow(textRenderer, hint, width / 2, listTop - 12, COLOR_HINT);
+        context.drawCenteredTextWithShadow(font, hint, width / 2, listTop - 12, COLOR_HINT);
     }
 
     private void renderTabs(DrawContext context, int mouseX, int mouseY) {
@@ -101,7 +109,7 @@ public final class MobileDashboardScreen extends Screen {
             int color = selected ? COLOR_TAB_SELECTED : (hovered ? COLOR_TAB_HOVER : COLOR_TAB);
             context.fill(x, y, x + tabWidth - 2, y + TAB_HEIGHT, color);
             context.drawCenteredTextWithShadow(
-                    textRenderer,
+                    font,
                     Text.literal(String.valueOf(categories[index].name)),
                     x + (tabWidth - 2) / 2,
                     y + 6,
@@ -113,7 +121,7 @@ public final class MobileDashboardScreen extends Screen {
         List<Module> modules = modules();
         if (modules.isEmpty()) {
             context.drawCenteredTextWithShadow(
-                    textRenderer,
+                    font,
                     Text.literal("No modules in this category"),
                     width / 2,
                     listTop + 6,
@@ -133,12 +141,12 @@ public final class MobileDashboardScreen extends Screen {
             context.fill(PADDING, top, width - PADDING, bottom, background);
 
             String name = String.valueOf(module.getName());
-            context.drawTextWithShadow(textRenderer, Text.literal(name), PADDING + 6, top + 5, COLOR_TEXT);
+            context.drawTextWithShadow(font, Text.literal(name), PADDING + 6, top + 5, COLOR_TEXT);
 
             String state = module.isEnabled() ? "ON" : "OFF";
-            int stateWidth = textRenderer.getWidth(Text.literal(state));
+            int stateWidth = font.getWidth(Text.literal(state));
             context.drawTextWithShadow(
-                    textRenderer,
+                    font,
                     Text.literal(state),
                     width - PADDING - 6 - stateWidth,
                     top + 5,

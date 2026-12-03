@@ -15,7 +15,6 @@ public class ScreenManager implements MinecraftAccess {
 
     
     public void initialize() {
-        mobileScreen = new MobileDashboardScreen();
     }
 
     

@@ -89,11 +89,37 @@ public class EchoClient implements ModInitializer, SimpleSynchronousResourceRelo
             if (org.lwjgl.opengl.GL.getCapabilities() == null) {
                 return false;
             }
+            if (!desktopGlDriver()) {
+                LOGGER.warn("Echo's custom renderer needs a desktop GL driver; using the mobile-safe path instead");
+                return false;
+            }
             int version = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL30C.GL_MAJOR_VERSION) * 100
                     + org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL30C.GL_MINOR_VERSION) * 10;
             return version >= 420;
         } catch (Throwable mobileGlUnsupported) {
             LOGGER.warn("Echo's custom renderer needs desktop OpenGL 4.2; using the mobile-safe path instead");
+            return false;
+        }
+    }
+
+    
+    private static boolean desktopGlDriver() {
+        try {
+            String renderer = org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_RENDERER);
+            String vendor = org.lwjgl.opengl.GL11.glGetString(org.lwjgl.opengl.GL11.GL_VENDOR);
+            if (renderer == null && vendor == null) {
+                return false;
+            }
+            String driver = ((renderer == null ? "" : renderer) + " " + (vendor == null ? "" : vendor))
+                    .toLowerCase(java.util.Locale.ROOT);
+            return !(driver.contains("gl4es")
+                    || driver.contains("angle")
+                    || driver.contains("adreno")
+                    || driver.contains("mali")
+                    || driver.contains("powervr")
+                    || driver.contains("tegra")
+                    || driver.contains("swiftshader"));
+        } catch (Throwable mobileDriver) {
             return false;
         }
     }

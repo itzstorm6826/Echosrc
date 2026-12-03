@@ -4,6 +4,7 @@ import dev.dov.hack.echo.client.EchoClient;
 import dev.dov.hack.echo.client.MinecraftAccess;
 import dev.dov.hack.echo.client.settings.Setting;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.Screen;
 
 public class ScreenManager implements MinecraftAccess {
     
@@ -14,7 +15,6 @@ public class ScreenManager implements MinecraftAccess {
 
     
     public void initialize() {
-        dashboardScreen = new DashboardScreen();
         mobileScreen = new MobileDashboardScreen();
     }
 
@@ -27,13 +27,23 @@ public class ScreenManager implements MinecraftAccess {
         if (client == null) {
             return;
         }
-        if (dashboardScreen == null) {
-            dashboardScreen = new DashboardScreen();
-        }
         if (mobileScreen == null) {
             mobileScreen = new MobileDashboardScreen();
         }
-        client.setScreen(customRendererAvailable() ? dashboardScreen : mobileScreen);
+        client.setScreen(customRendererAvailable() ? dashboardScreen() : mobileScreen);
+    }
+
+    
+    private Screen dashboardScreen() {
+        if (dashboardScreen == null) {
+            try {
+                dashboardScreen = new DashboardScreen();
+            } catch (Throwable dashboardUnavailable) {
+                EchoClient.LOGGER.warn("Echo dashboard unavailable; using the mobile-safe menu", dashboardUnavailable);
+                return mobileScreen;
+            }
+        }
+        return dashboardScreen;
     }
 
     

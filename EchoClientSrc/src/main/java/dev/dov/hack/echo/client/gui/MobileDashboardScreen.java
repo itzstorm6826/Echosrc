@@ -65,6 +65,18 @@ public final class MobileDashboardScreen extends Screen {
 
     @Override
     public void render(DrawContext context, int mouseX, int mouseY, float tickDelta) {
+        if (textRenderer == null || client == null) {
+            return;
+        }
+        try {
+            renderMenu(context, mouseX, mouseY);
+        } catch (Throwable brokenFrame) {
+            EchoClient.LOGGER.error("Echo mobile menu failed to draw a frame", brokenFrame);
+            close();
+        }
+    }
+
+    private void renderMenu(DrawContext context, int mouseX, int mouseY) {
         layout();
         context.fill(0, 0, width, height, COLOR_DIM);
         context.drawCenteredTextWithShadow(textRenderer, Text.literal("Echo"), width / 2, 6, COLOR_TEXT);
